@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Enhanced Marinara™</title>
+  <script>
+    // Applied before first paint so the page never flashes the wrong theme.
+    // Kept in sync with src/shared/theme.ts.
+    (function () {
+      try {
+        var stored = localStorage.getItem('marinara-theme') || 'system';
+        var dark = stored === 'dark' || (stored === 'system' &&
+          window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (dark) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    })();
+  </script>
+  <script src="js/vendor-react.js"></script>
+  <script src="js/vendor-options.js"></script>
+</head>
+
+<body>
+  <div id="root"></div>
+  <script src="js/options.js"></script>
+</body>
+</html>

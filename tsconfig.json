@@ -1,0 +1,30 @@
+{
+    "compilerOptions": {
+        "strict": true,
+        "target": "es6",
+        "moduleResolution": "node",
+        // es2020 rather than es6 purely for `import()`, which the options page
+        // uses to load the history route lazily. Still ESM, so webpack's tree
+        // shaking is unaffected. Jest compiles via tsconfig.test.json instead.
+        "module": "es2020",
+        "esModuleInterop": true,
+        "sourceMap": false,
+        "rootDir": "src",
+        "outDir": "dist/js",
+        "noEmitOnError": true,
+        "jsx": "react",
+        "skipLibCheck": true,
+        "allowJs": true,
+        "resolveJsonModule": true,
+        "baseUrl": ".",
+        "paths": {
+            "*": ["node_modules/*"]
+        }
+    },
+    "include": [
+        "src/**/*"
+    ],
+    "exclude": [
+        "node_modules"
+    ]
+}

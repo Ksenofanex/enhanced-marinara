@@ -1,0 +1,171 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * The page needs a tint. Every panel on the History page is already
+   * `bg-white rounded-lg`, but nothing ever set a page background -- so those
+   * cards were white on white and all the rounding and padding did nothing.
+   */
+  body {
+    @apply bg-gray-50 text-gray-900;
+  }
+
+  .dark body {
+    @apply bg-gray-950 text-gray-100;
+  }
+}
+
+@layer components {
+  /*
+   * Shared form control styling. These were bare browser defaults, which is
+   * the single loudest "unfinished" signal in the options page -- and the
+   * reason it looked different on every OS.
+   */
+  .mk-input {
+    @apply h-[34px] rounded-md border border-gray-300 bg-white px-2.5 text-sm text-gray-900
+           outline-none transition-colors;
+    @apply focus:border-red-700 focus:ring-[3px] focus:ring-red-700/15;
+    @apply dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100;
+    @apply dark:focus:border-red-400 dark:focus:ring-red-400/20;
+  }
+
+  /* Native select arrows differ per platform; draw our own for consistency. */
+  select.mk-input {
+    @apply appearance-none bg-no-repeat pr-8;
+    background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236b7280'%3E%3Cpath fill-rule='evenodd' d='M5.2 7.5L10 12.3l4.8-4.8H5.2z'/%3E%3C/svg%3E");
+    background-position: right 8px center;
+    background-size: 16px;
+  }
+
+  .mk-input:disabled {
+    @apply cursor-not-allowed bg-gray-100 text-gray-400 dark:bg-gray-900 dark:text-gray-600;
+  }
+
+  /* Toggle switch, replacing the native checkbox. */
+  .mk-toggle {
+    @apply relative inline-block h-[22px] w-[38px] flex-none align-middle;
+  }
+
+  .mk-toggle input {
+    @apply h-0 w-0 opacity-0;
+  }
+
+  .mk-track {
+    @apply absolute inset-0 cursor-pointer rounded-full bg-gray-300 transition-colors dark:bg-gray-600;
+  }
+
+  .mk-track::before {
+    content: "";
+    @apply absolute left-[3px] top-[3px] h-4 w-4 rounded-full bg-white shadow transition-transform;
+  }
+
+  /*
+   * "On" takes the page accent, not green.
+   *
+   * The Appearance section's segmented control already paints its selected
+   * option `red-700`, so a green toggle meant two controls used two colours for
+   * the same idea. Green is spoken for elsewhere -- it means "break" on the
+   * badge and on the completion button -- so using it for "enabled" gave one
+   * colour two unrelated meanings.
+   */
+  .mk-toggle input:checked + .mk-track {
+    @apply bg-red-700 dark:bg-red-600;
+  }
+
+  .mk-toggle input:checked + .mk-track::before {
+    @apply translate-x-4;
+  }
+
+  .mk-toggle input:focus-visible + .mk-track {
+    @apply ring-[3px] ring-red-700/25 dark:ring-red-400/30;
+  }
+
+  .mk-toggle input:disabled + .mk-track {
+    @apply cursor-not-allowed opacity-50;
+  }
+
+  /* Surface used by every History panel. */
+  .mk-card {
+    @apply rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900;
+  }
+
+  /*
+   * Range selector pill, used by both the Daily Distribution interval buttons
+   * and the heatmap range buttons. The two had drifted into separate copies of
+   * the same long class string.
+   *
+   * Selected state is grey rather than the page accent on purpose: red inside a
+   * chart header means "focus session", and these buttons do not. The `Appearance`
+   * segmented control and the toggles carry the accent instead.
+   */
+  .mk-pill {
+    @apply rounded-full px-2 py-0.5 text-xs transition-colors;
+    @apply bg-gray-100 text-gray-600 hover:bg-gray-200;
+    @apply dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700;
+    @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700/40;
+  }
+
+  .mk-pill[aria-pressed='true'] {
+    @apply bg-gray-600 text-white hover:bg-gray-600;
+    @apply dark:bg-gray-600 dark:text-white dark:hover:bg-gray-600;
+  }
+
+  /*
+   * Outline action button for the Settings utility panels.
+   *
+   * Deliberately not the History page's button: that one is a fixed 185px so a
+   * column of them lines up beside their descriptions. These sit inline in a
+   * row, so they size to their label.
+   */
+  .mk-button {
+    @apply inline-flex h-[34px] items-center justify-center rounded-full border px-4 text-sm transition-colors;
+    @apply border-gray-400 text-gray-700 hover:border-red-700 hover:text-red-700;
+    @apply dark:border-gray-500 dark:text-gray-200 dark:hover:border-red-400 dark:hover:text-red-400;
+    @apply focus:outline-none focus-visible:ring-[3px] focus-visible:ring-red-700/25;
+    @apply disabled:cursor-not-allowed disabled:opacity-40;
+    @apply disabled:hover:border-gray-400 disabled:hover:text-gray-700;
+    @apply dark:disabled:hover:border-gray-500 dark:disabled:hover:text-gray-200;
+  }
+
+  /* Key cap, for reporting a keyboard shortcut. */
+  .mk-kbd {
+    @apply inline-block rounded border border-gray-300 bg-gray-100 px-1.5 py-0.5 font-mono text-xs text-gray-700;
+    @apply dark:border-gray-600 dark:bg-gray-800 dark:text-gray-200;
+  }
+
+  /*
+   * Chart chrome -- axis labels, tick marks and axis lines.
+   *
+   * These were hard-coded `#666` in both distribution charts, which is fine on
+   * white but only 3.1:1 against the dark card background, below the 4.5:1 AA
+   * floor for 12px text. Driving them from CSS also means SVG presentation
+   * attributes are overridden for free: `fill="#666"` on an element ranks below
+   * any class selector in the cascade.
+   */
+  .mk-chart text {
+    @apply fill-gray-600 dark:fill-gray-400;
+  }
+
+  .mk-chart .recharts-cartesian-axis-line,
+  .mk-chart .recharts-cartesian-axis-tick-line,
+  .mk-chart line {
+    @apply stroke-gray-400 dark:stroke-gray-600;
+  }
+}
+
+/*
+ * Motion is decorative here -- colour fades on hover, the toggle knob sliding.
+ * None of it carries meaning, so all of it can go.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

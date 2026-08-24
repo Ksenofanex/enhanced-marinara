@@ -1,0 +1,123 @@
+import React, { useState, useEffect } from 'react';
+import EmptyState from './EmptyState';
+import { RAMPS } from './stats-ramp';
+import { DistributionProps } from './interfaces';
+import { BarChart, ResponsiveContainer, XAxis, YAxis, Bar, Tooltip, TooltipProps } from "recharts";
+import { getWeekdayDistribution } from '../background/core/pomodoro-history';
+
+type DayShort = typeof DAYS[number];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const DAYS_FULL = {
+  'Sun': 'Sunday',
+  'Mon': 'Monday',
+  'Tue': 'Tuesday',
+  'Wed': 'Wednesday',
+  'Thu': 'Thursday',
+  'Fri': 'Friday',
+  'Sat': 'Saturday'
+} as const;
+
+// Colours come from `.mk-chart` in the stylesheet so they follow the theme;
+// see the note there on presentation-attribute specificity.
+const WeeklyXAxisTick = ({ x, y, payload }: any) => (
+  <g transform={`translate(${x},${y})`}>
+    <line y2="6" strokeWidth={1} />
+    <text x={0} y={16} dy={4} textAnchor="middle" fontSize={12}>
+      {payload.value}
+    </text>
+  </g>
+);
+
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
+  if (!active || !payload?.length || !label) return null;
+  
+  const count = payload[0].value;
+  const day = label as DayShort;
+  return (
+    <div className="bg-gray-900 text-white px-2 py-1 rounded text-sm">
+      <span>{count} {count === 1 ? 'Pomodoro' : 'Pomodoros'}</span>
+      <span className="text-gray-300"> on {DAYS_FULL[day]}</span>
+    </div>
+  );
+};
+
+const getYAxisTicks = (maxValue: number) => {
+  if (maxValue === 0) return [0, 1];
+  const tickInterval = Math.ceil(maxValue / 4);
+  return Array.from({ length: 5 }, (_, i) => i * tickInterval);
+};
+
+const WeeklyDistribution: React.FC<DistributionProps> = ({ pomodoroHistory, ramp }) => {
+  const [chartData, setChartData] = useState<{ time: string; value: number }[] | null>(null);
+  const [maxValue, setMaxValue] = useState<number>(0);
+
+  useEffect(() => {
+    if (!pomodoroHistory?.completion_timestamps.length) {
+      setChartData(null);
+      setMaxValue(0);
+      return;
+    }
+
+    // Counts per weekday, using each session's recorded timezone offset so a
+    // late-night session lands on the day it felt like rather than the UTC day.
+    const counts = getWeekdayDistribution(pomodoroHistory);
+    const dayCounts = DAYS.map((day, index) => ({ time: day, value: counts[index] }));
+
+    setMaxValue(Math.max(...dayCounts.map(d => d.value)));
+    setChartData(dayCounts);
+  }, [pomodoroHistory]);
+
+  if (!chartData) {
+    return (
+      <div className="w-full">
+        <h2 className="text-sm text-gray-700 dark:text-gray-300 font-normal mb-0.5">Weekly Distribution</h2>
+        <div className="w-full border-b border-gray-200 dark:border-gray-800 mb-4" />
+        <EmptyState message="Finish a Pomodoro to see your weekly stats" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full">
+      <h2 className="text-sm text-gray-700 dark:text-gray-300 font-normal mb-0.5">Weekly Distribution</h2>
+      <div className="w-full border-b border-gray-200 dark:border-gray-800 mb-4" />
+      <div className="mk-chart h-[150px] w-full">
+        <ResponsiveContainer>
+          <BarChart
+            data={chartData}
+            margin={{ top: 5, right: 10, left: 0, bottom: 0 }}
+            barCategoryGap={0.5}
+          >
+            <XAxis
+              dataKey="time"
+              axisLine={{ strokeWidth: 1 }}
+              tick={WeeklyXAxisTick}
+              interval={0}
+              tickSize={0}
+              padding={{ left: 20, right: 20 }}
+            />
+            <YAxis
+              axisLine={{ strokeWidth: 1 }}
+              tickLine={{ strokeWidth: 1 }}
+              tick={{ fontSize: 12 }}
+              ticks={getYAxisTicks(maxValue)}
+              width={30}
+            />
+            <Tooltip 
+              content={CustomTooltip}
+              cursor={{ fill: 'transparent' }}
+            />
+            <Bar
+              dataKey="value"
+              barSize={40}
+              fill={RAMPS[ramp].bar}
+              isAnimationActive={false}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+    </div>
+  );
+};
+
+export default WeeklyDistribution; 
