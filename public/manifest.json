@@ -3,8 +3,7 @@
 
   "name": "Enhanced Marinara™: Pomodoro® Assistant",
   "description": "Pomodoro® time management assistant, polished and enhanced.",
-  "version": "1.0.0",
-  "version_name": "private test",
+  "version": "1.1.0",
   "author": "Burak Kadir Er | Ksenofanex",
   "homepage_url": "https://github.com/Ksenofanex/enhanced-marinara",
 
@@ -14,7 +13,8 @@
   },
 
   "action": {
-    "default_icon": "images/browser-action.png"
+    "default_icon": "images/browser-action.png",
+    "default_popup": "popup.html"
   },
 
   "icons": {

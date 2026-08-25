@@ -9,7 +9,8 @@ const entries = {
   options: path.join(srcDir, 'options/index.tsx'),
   background: path.join(srcDir, 'background/background.ts'),
   phaseCompletion: path.join(srcDir, 'phaseCompletion/index.tsx'),
-  offscreen: path.join(srcDir, 'offscreen/offscreen.ts')
+  offscreen: path.join(srcDir, 'offscreen/offscreen.ts'),
+  popup: path.join(srcDir, 'popup/index.tsx')
 };
 
 // Add content_script only if it exists
@@ -46,7 +47,9 @@ module.exports = {
                     name: "vendor-react",
                     test: /[\\/]node_modules[\\/](react|react-dom|scheduler|object-assign)[\\/]/,
                     chunks(chunk) {
-                        return chunk.name === 'options' || chunk.name === 'phaseCompletion';
+                        return chunk.name === 'options'
+                            || chunk.name === 'phaseCompletion'
+                            || chunk.name === 'popup';
                     },
                     priority: 20,
                     enforce: true,

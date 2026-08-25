@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router';
 
 const NAV_ITEMS = [
-  { to: 'settings', path: '/settings', label: 'Settings' },
+  { to: 'options', path: '/options', label: 'Options' },
   { to: 'history', path: '/history', label: 'History' }
 ] as const;
 

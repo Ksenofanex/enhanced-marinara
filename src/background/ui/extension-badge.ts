@@ -1,4 +1,5 @@
 import { TimerState, TimerType } from '../core/pomodoro-settings';
+import { remainingMinutesLabel } from '../core/timer-utils';
 
 /**
  * Badge colours.
@@ -42,11 +43,9 @@ function updateBadgeText(timer: TimerState) {
   // truthiness left the previous minute count on the badge through the final
   // second of a phase.
   if (timer.timerStatus === 'running' && timer.remainingTime !== null && timer.remainingTime !== undefined) {
-    const badgeText = timer.remainingTime < 60
-      ? '<1m'
-      : `${Math.ceil(timer.remainingTime / 60)}m`;
-
-    chrome.action.setBadgeText({ text: badgeText });
+    // Shared with the context menu so the two never disagree, and floored so
+    // the badge matches the minute digits in the popup's countdown.
+    chrome.action.setBadgeText({ text: remainingMinutesLabel(timer.remainingTime) });
   }
 }
 

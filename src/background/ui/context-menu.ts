@@ -3,6 +3,7 @@ import { MenuIds } from './context-menu-ids';
 import { menuStructure, MenuItem } from './context-menu-items';
 import { withMutex, Mutex } from './mutex';
 import { debugLogger } from '../services/debug-logger';
+import { openOptionsAt } from '../managers/options-tab';
 
 const menuMutex = new Mutex();
 
@@ -137,11 +138,11 @@ export async function handleContextMenuClick(info: chrome.contextMenus.OnClickDa
     case MenuIds.RESTART.LONG_BREAK:
       await pomodoroTimer.start('long-break');
       break;
+    // Reuses the options tab rather than creating one, so repeated visits
+    // navigate the page you already have open instead of stacking duplicates.
+    // There is no Options case: the browser supplies that item itself.
     case MenuIds.VIEW_HISTORY:
-      await chrome.tabs.create({ url: chrome.runtime.getURL('options.html#/history') });
-      break;
-    case MenuIds.OPTIONS:
-      await chrome.tabs.create({ url: chrome.runtime.getURL('options.html#/settings') });
+      await openOptionsAt('#/history');
       break;
   }
 }

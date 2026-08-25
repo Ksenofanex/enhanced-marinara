@@ -66,14 +66,16 @@ const Options = () => {
               that flashes for one frame reads as a glitch, not as progress. */}
           <Suspense fallback={<div className="max-w-2xl mx-auto" />}>
             <Routes>
-              <Route path="settings" element={<Settings />} />
+              {/* `Settings` is the component's name; the route and the tab are
+                  "options", matching the popup and the browser's own menu. */}
+              <Route path="options" element={<Settings />} />
               <Route
                 path="history"
                 element={<History pomodoroHistory={pomodoroHistory} historicalStats={historicalStats} />}
               />
-              <Route path="/" element={<Navigate to="settings" replace />} />
+              <Route path="/" element={<Navigate to="options" replace />} />
               {/* Anything else (including the removed feedback/debug routes) */}
-              <Route path="*" element={<Navigate to="settings" replace />} />
+              <Route path="*" element={<Navigate to="options" replace />} />
             </Routes>
           </Suspense>
         </div>

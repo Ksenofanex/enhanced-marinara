@@ -19,6 +19,7 @@ texts and [ATTRIBUTION.md](ATTRIBUTION.md) for per-file credits.
 
 ## Features
 
+* **Popup**: A visual control panel to access everything the extension offers from the toolbar
 * **Timer Management**: Focus sessions, short breaks, and long breaks
 * **History Tracking**: Personalized statistics and visual charts
 * **Customizable Settings**: Timer durations, notification preferences, light/dark themes, shortcuts and audio alerts

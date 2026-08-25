@@ -50,17 +50,44 @@ export function PomodoroProvider({ children }: { children: React.ReactNode }) {
 
     refreshTimerInfo();
 
-    // Get current timer state
-    chrome.runtime.sendMessage({ action: 'getCurrentTimer' }, (response: any) => {
+    /*
+     * Timer state comes from storage, not from a message.
+     *
+     * `getCurrentTimer` awaits `pomodoroTimer.ready` in the service worker, and
+     * MV3 tears that worker down after ~30s idle -- so asking it means waiting
+     * for a cold boot before anything can paint. For the popup, "idle for 30
+     * seconds" is the normal case rather than an edge case.
+     *
+     * `chrome.storage.local` is served by the browser process and skips the
+     * worker entirely. It is already treated as the source of truth by the
+     * onChanged listener below, which the background feeds through
+     * `TimerStateStorage.saveState` on every change.
+     */
+    chrome.storage.local.get(['timer'], (result: { timer?: TimerState }) => {
       if (chrome.runtime.lastError) {
-        console.error('Error getting current timer:', chrome.runtime.lastError);
+        console.error('Error reading timer from storage:', chrome.runtime.lastError.message);
         return;
       }
-      if (!response || 'error' in response) {
-        console.error('Invalid response getting current timer:', response);
+      // Only seed; never clobber a fresher value the onChanged listener may
+      // have already delivered while this read was in flight.
+      setCurrentTimer(prev => prev ?? result.timer ?? null);
+    });
+
+    /*
+     * Settings are seeded the same way. `settingsManager.waitForInitialization`
+     * reads the same `settings` key, but going through the manager means
+     * waiting on its init; this is a direct read purely so the ring can show
+     * the right duration on frame one. `updateSettings()` above still runs and
+     * remains authoritative.
+     */
+    chrome.storage.local.get(['settings'], (result: { settings?: PomodoroSettings }) => {
+      if (chrome.runtime.lastError) {
+        console.error('Error reading settings from storage:', chrome.runtime.lastError.message);
         return;
       }
-      setCurrentTimer(response as TimerState);
+      if (result.settings) {
+        setSettings(prev => (prev === DEFAULT_SETTINGS ? result.settings! : prev));
+      }
     });
 
     const handleMessage = (message: any) => {

@@ -1,7 +1,7 @@
 # Privacy Policy for Enhanced Marinara™
 
-**Last updated**: 19 August 2026
-**Applies to**: version 1.0.0
+**Last updated**: 25 August 2026
+**Applies to**: version 1.1.0
 
 ## Overview
 
@@ -50,6 +50,7 @@ All data stays in your browser profile on your own device. Nothing is uploaded.
 | `timer` | The current timer: which phase, when it ends, and how many sessions have passed since the last long break |
 | `lastRecordedPhaseEnd` | The end time of the last recorded session, used to avoid recording the same session twice |
 | `completionTabIds` | The tab IDs of any open "phase complete" pages, so they can be closed when they are no longer needed |
+| `optionsTabId` | The tab ID of the options page this extension last opened, so returning to it reuses that tab instead of opening duplicates |
 
 Session history records **only** when a session finished, how long it was, and
 your timezone offset. It does not record what you were working on, what sites you

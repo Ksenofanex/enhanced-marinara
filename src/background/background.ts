@@ -3,6 +3,7 @@ import { initializeContextMenu, handleContextMenuClick } from './ui/context-menu
 import { initializeMessageHandlers } from './messaging/messages';
 import { deduplicateHistory } from './core/pomodoro-history';
 import { debugLogger } from './services/debug-logger';
+import { openOptionsAt } from './managers/options-tab';
 
 /**
  * Every listener below is registered synchronously at the top level, which is
@@ -80,15 +81,15 @@ chrome.contextMenus.onClicked.addListener(async (info) => {
   }
 });
 
-// Handle extension icon clicks
-chrome.action.onClicked.addListener(async () => {
-  await debugLogger.log('Background', 'action.onClicked', 'EXTENSION ICON CLICKED');
-  try {
-    await pomodoroTimer.toggleTimerState();
-  } catch (error) {
-    console.error('[Background] Error toggling timer:', error);
-  }
-});
+/*
+ * There is deliberately no `chrome.action.onClicked` listener.
+ *
+ * The manifest sets `action.default_popup`, and Chrome fires the popup or the
+ * click listener, never both -- so a listener here would be dead code that
+ * looks alive. Clicking the icon opens the popup; the popup's own button sends
+ * `toggleTimer`. The one-click start/pause that used to live here is still
+ * available through the keyboard shortcuts below and the context menu.
+ */
 
 /**
  * Keyboard shortcuts.
@@ -119,7 +120,7 @@ chrome.commands?.onCommand.addListener(async (command) => {
         await pomodoroTimer.stop();
         break;
       case 'open-history':
-        await chrome.tabs.create({ url: chrome.runtime.getURL('options.html#/history') });
+        await openOptionsAt('#/history');
         break;
     }
   } catch (error) {

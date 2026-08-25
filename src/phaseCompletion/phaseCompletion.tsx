@@ -1,6 +1,7 @@
 import React from 'react';
 import { TimerState, TimerType } from '../background/core/pomodoro-settings';
 import { usePomodoroContext } from '../context/PomodoroContext';
+import { pomodorosUntilLongBreak } from '../shared/pomodoro-cycle-info';
 
 function formatPhaseText(type: TimerType): string {
   switch (type) {
@@ -89,15 +90,12 @@ export default function PhaseCompletion() {
       <img key={i} src="/images/128.png" alt="" className="w-7 h-7" />
     ));
 
-  const getPomodorosUntilLongBreak = () => {
-    if (!currentTimer) return 0;
-    const interval = settings['long-break'].interval;
-    if (interval === 0) return 0; // Long breaks are disabled
-    // Use the cycle counter, not daily total
-    return interval - (currentTimer.sessionsSinceLastLongBreak % interval);
-  };
-
-  const untilLongBreak = getPomodorosUntilLongBreak();
+  const untilLongBreak = currentTimer
+    ? pomodorosUntilLongBreak(
+        currentTimer.sessionsSinceLastLongBreak,
+        settings['long-break'].interval
+      )
+    : 0;
 
   return (
     <div className="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen pt-[15vh] md:pt-[18vh] lg:pt-[20vh]">

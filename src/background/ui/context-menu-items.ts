@@ -2,7 +2,7 @@ import { MenuIds } from './context-menu-ids';
 import pomodoroTimer from '../core/pomodoro-timer';
 import { settingsManager } from '../managers/settings-manager';
 import { TimerType } from '../core/pomodoro-settings';
-import { calculateRemainingTime } from '../core/timer-utils';
+import { calculateRemainingTime, remainingMinutesLabel } from '../core/timer-utils';
 
 export interface MenuItem {
   id: string;
@@ -41,8 +41,8 @@ function withRemaining(label: string): () => string {
     const remaining = endTime ? calculateRemainingTime(endTime) : null;
     if (remaining === null) return label;
 
-    const minutes = Math.ceil(remaining / 60);
-    return `${label} (${minutes}m left)`;
+    // Same helper as the badge, so the menu cannot drift a minute away from it.
+    return `${label} (${remainingMinutesLabel(remaining)} left)`;
   };
 }
 
@@ -141,11 +141,17 @@ export const menuStructure: MenuGroup[] = [
       {
         id: MenuIds.VIEW_HISTORY,
         title: 'Pomodoro History'
-      },
-      {
-        id: MenuIds.OPTIONS,
-        title: 'Options'
       }
+      /*
+       * No Options entry here on purpose.
+       *
+       * Chrome and Brave add their own "Options" item to an action's context
+       * menu for any extension declaring `options_ui`, so ours only ever
+       * duplicated it under a second name. Note the browser's version focuses
+       * an already-open options tab without navigating it -- so with the
+       * History route open it appears to do nothing. The popup's own button
+       * goes through `openOptionsAt` instead, which navigates properly.
+       */
     ]
   }
 ];

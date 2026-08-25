@@ -1,0 +1,304 @@
+/*
+ * Popup styling.
+ *
+ * Plain CSS rather than Tailwind utilities: almost nothing here is on the
+ * Tailwind scale -- a bespoke palette, a 168px ring, gradient buttons, a glow --
+ * so utilities would be a wall of arbitrary values. Every token is scoped under
+ * .popup-root rather than :root so it cannot reach the options or completion
+ * pages, which stay on the Tailwind palette.
+ *
+ * Light is the default; .dark is applied to <html> by the inline script in
+ * popup.html before first paint.
+ */
+
+.popup-root {
+  --card: #ffffff;
+  --inset: #eceef3;
+  --edge: rgba(16, 20, 32, .10);
+  --rule: rgba(16, 20, 32, .09);
+  --ink: #14161f;
+  --ink-mute: #5b6376;
+  --ink-dim: #6b7386;
+
+  --ring-track: rgba(16, 20, 32, .08);
+  --arc: #e01838;
+  --arc-break: #0f7f4a;
+  --arc-idle: #ffc2c8;
+  /* Luminance-matched to --arc-idle (0.636 against 0.640), so an unstarted
+     break ring carries the same visual weight as an unstarted focus one. */
+  --arc-idle-break: #a9dcc3;
+  --arc-pause: #98a0b0;
+  --arc-glow: none;
+  --arc-glow-break: none;
+
+  --cta: linear-gradient(180deg, #e01838 0%, #c00d27 100%);
+  --cta-break: linear-gradient(180deg, #0f7f4a 0%, #0b7040 100%);
+  --cta-shadow: 0 6px 16px rgba(192, 13, 39, .30);
+  --cta-shadow-break: 0 6px 16px rgba(11, 112, 64, .28);
+
+  --tab-on: #ffffff;
+  --tab-on-shadow: 0 1px 2px rgba(16, 20, 32, .16);
+  --link-edge: rgba(16, 20, 32, .14);
+
+  width: 380px;
+  padding: 22px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Dark is not a recolour of light in two places: the glow only exists here,
+ * because a red halo on white reads as a printing error; and the idle arc uses
+ * opacity rather than a tint, which would vanish on white.
+ */
+.dark .popup-root {
+  --card: #212635;
+  --inset: rgba(0, 0, 0, .26);
+  --edge: rgba(255, 255, 255, .07);
+  --rule: rgba(255, 255, 255, .08);
+  --ink: #ffffff;
+  --ink-mute: #9aa2b4;
+  /* Not #6b7386: that measures 3.17:1 on this card, under the 4.5:1 AA floor. */
+  --ink-dim: #868d9d;
+
+  --ring-track: rgba(255, 255, 255, .08);
+  --arc: #ff4757;
+  --arc-break: #2fbf71;
+  --arc-idle: rgba(255, 71, 87, .42);
+  --arc-idle-break: rgba(47, 191, 113, .42);
+  --arc-pause: #6b7386;
+  /*
+   * 6px, not 9px, and the reason is geometry rather than taste.
+   *
+   * A CSS drop-shadow gets a filter region of 120% of the element's bounding
+   * box. The arc's box is 140px (r=70), so the region reaches only 14px past
+   * the geometry -- 9.5px past the outer edge of the 9px stroke. A 9px blur is
+   * half that as standard deviation and stays visible to roughly 13.5px, so it
+   * was being sliced off square, drawing a faint box around the ring. At 6px
+   * the shadow has faded out well before the region ends.
+   *
+   * Invisible in light because --arc-glow resolves to `none` there.
+   */
+  --arc-glow: drop-shadow(0 0 6px rgba(255, 71, 87, .75));
+  --arc-glow-break: drop-shadow(0 0 6px rgba(47, 191, 113, .7));
+
+  --cta: linear-gradient(180deg, #ff4757 0%, #e01838 100%);
+  --cta-break: linear-gradient(180deg, #2fbf71 0%, #149554 100%);
+  --cta-shadow: 0 10px 26px rgba(224, 24, 56, .42), 0 0 58px rgba(224, 24, 56, .28);
+  --cta-shadow-break: 0 10px 26px rgba(20, 149, 84, .40), 0 0 58px rgba(20, 149, 84, .26);
+
+  --tab-on: rgba(255, 255, 255, .08);
+  --tab-on-shadow: none;
+  --link-edge: rgba(255, 255, 255, .09);
+}
+
+.popup-root * {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* Phase tabs -------------------------------------------------------- */
+
+.popup-phases {
+  display: flex;
+  gap: 4px;
+  background: var(--inset);
+  border-radius: 12px;
+  padding: 4px;
+  margin-bottom: 18px;
+}
+
+.popup-phase {
+  flex: 1;
+  font: inherit;
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--ink-mute);
+  background: transparent;
+  border: 0;
+  padding: 8px 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.popup-phase[aria-selected='true'] {
+  background: var(--tab-on);
+  color: var(--ink);
+  box-shadow: var(--tab-on-shadow);
+}
+
+/*
+ * Marks the phase actually running while you are looking at a different tab.
+ * Selecting a tab only changes the view, so without this a session in progress
+ * would be invisible from any other tab.
+ */
+.popup-phase-dot {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  margin-left: 5px;
+  vertical-align: middle;
+  border-radius: 50%;
+  background: var(--arc);
+}
+
+/* Green for breaks, matching the ring and button of the phase it marks. */
+.popup-phase-dot--break {
+  background: var(--arc-break);
+}
+
+/* Ring -------------------------------------------------------------- */
+
+.popup-ring {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+/* SVG viewports clip by default, and this one ends exactly where the glow's
+   filter region does. Belt and braces alongside the reduced blur. */
+.popup-ring svg {
+  overflow: visible;
+}
+
+.popup-clock {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+
+.popup-rule {
+  height: 1px;
+  background: var(--rule);
+  margin: 0 30px 14px;
+}
+
+.popup-sub {
+  font-size: 13.5px;
+  color: var(--ink-mute);
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+/* Primary action ---------------------------------------------------- */
+
+/*
+ * 19px/700, not the 16px/600 the mockups drew. Two reasons, both measured:
+ * white on #ff4757 is 3.34:1, which only clears AA if the label qualifies as
+ * large text (>=18.66px bold); and Segoe UI has no true Medium, so 600 renders
+ * identically to 500 on Windows and 700 is the first weight that reads heavier.
+ */
+.popup-cta {
+  display: block;
+  width: 100%;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  color: #fff;
+  padding: 14px 0;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  background: var(--cta);
+  box-shadow: var(--cta-shadow);
+  transition: box-shadow .12s ease, transform .12s ease;
+}
+
+.popup-cta:active {
+  transform: translateY(1px);
+}
+
+.popup-cta--break {
+  background: var(--cta-break);
+  box-shadow: var(--cta-shadow-break);
+}
+
+/* Pips -------------------------------------------------------------- */
+
+/*
+ * min-height holds the block steady when the pips drop from 23px to 15px.
+ * Without it the popup would get 8px shorter at the eleventh session -- a
+ * layout shift in the one layout chosen for having none.
+ */
+.popup-pips {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  min-height: 32px;
+  margin: 18px 0 7px;
+}
+
+.popup-caption {
+  font-size: 12px;
+  color: var(--ink-dim);
+  text-align: center;
+  letter-spacing: .02em;
+  margin-bottom: 16px;
+}
+
+/*
+ * The pip row and this caption are removed outright at zero sessions, so the
+ * footer needs its own breathing room on a fresh day.
+ */
+.popup-foot--bare {
+  margin-top: 24px;
+}
+
+/* Footer ------------------------------------------------------------ */
+
+.popup-foot {
+  display: flex;
+  gap: 8px;
+  padding-top: 15px;
+  border-top: 1px solid var(--rule);
+}
+
+.popup-link {
+  flex: 1;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink-mute);
+  background: transparent;
+  border: 1px solid var(--link-edge);
+  border-radius: 10px;
+  padding: 9px 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: color .12s ease, border-color .12s ease;
+}
+
+.popup-link:hover {
+  color: var(--ink);
+}
+
+.popup-icon {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+/*
+ * For glyphs that are a solid shape rather than a line drawing. Needed as a
+ * class because `.popup-icon`'s `fill: none` is a class selector, and SVG
+ * presentation attributes on the child element rank below it in the cascade.
+ */
+.popup-icon--filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+.popup-root :focus-visible {
+  outline: 2px solid var(--arc);
+  outline-offset: 2px;
+}
