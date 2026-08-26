@@ -1,7 +1,7 @@
 # Privacy Policy for Enhanced Marinara™
 
 **Last updated**: 25 August 2026
-**Applies to**: version 1.1.0
+**Applies to**: version 1.2
 
 ## Overview
 
