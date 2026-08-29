@@ -44,7 +44,7 @@ THE SOFTWARE.
 ## Marinara for Manifest V3
 
 This project is a fork of the Manifest V3 port of Marinara. Substantially all of
-the application code in this repository descends from it, not merely individual
+the extension code in this repository descends from it, not merely individual
 assets.
 
 **Project**: https://github.com/vintageplayer/marinara  

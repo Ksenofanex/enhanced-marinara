@@ -180,4 +180,5 @@ Notes: Extension icons copied from original Marinara project
 
 ---
 
-**Note**: This project is built with respect for open source licenses. All audio files maintain their original attribution and licensing requirements. For commercial use, verify the specific license terms for each audio file.
+> [!NOTE]
+> This project is built with respect for open source licenses. All audio files maintain their original attribution and licensing requirements. For commercial use, verify the specific license terms for each audio file.

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Chrome Web Store Deployment Script for Enhanced Marinara
+# Chrome Web Store Deployment Script for Enhanced Marinara™
 # This script automates the build and deployment process
 
 set -e

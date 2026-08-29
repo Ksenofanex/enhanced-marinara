@@ -12,7 +12,7 @@ This extension is a continuation of two earlier projects, both MIT licensed:
   workflow, the audio assets, and the history storage format.
 - **[Marinara for Manifest V3](https://github.com/vintageplayer/marinara)** by
   vintageplayer — the React and TypeScript rewrite for Manifest V3, from which
-  substantially all of this application's code was derived.
+  substantially all of this extension's code was derived.
 
 See [THIRD PARTY LICENSES](THIRD_PARTY_LICENSES.md) for the full licence
 texts and [ATTRIBUTION](ATTRIBUTION.md) for per-file credits.
@@ -47,7 +47,7 @@ switches to it.
 ## 🧰 Tech Stack
 
 * **TypeScript** - Type-safe development
-* **React** - Modern UI framework
+* **React** - Modern UI library
 * **Webpack** - Module bundling
 * **Tailwind CSS** - Utility-first styling
 * **Chrome Manifest V3** - Latest extension architecture

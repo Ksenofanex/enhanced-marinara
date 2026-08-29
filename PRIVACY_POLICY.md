@@ -137,5 +137,5 @@ This extension is designed to comply with:
 
 ---
 
-**Note**: Pomodoro® and The Pomodoro Technique® are trademarks of Francesco
-Cirillo. This extension is not affiliated with or endorsed by Francesco Cirillo.
+> [!NOTE]
+> Pomodoro® and The Pomodoro Technique® are trademarks of Francesco Cirillo. This extension is not affiliated with or endorsed by Francesco Cirillo.
