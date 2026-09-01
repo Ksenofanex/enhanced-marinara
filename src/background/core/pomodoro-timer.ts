@@ -20,6 +20,15 @@ import {
 import { calculateRemainingTime, TimerError, validateTimerState } from './timer-utils';
 import { nextPhaseType } from './pomodoro-cycle';
 
+/**
+ * How long the badge shows a phase's full length before the clock takes over.
+ *
+ * Only has to exceed a single millisecond to land on the right number; 300ms is
+ * long enough to read as a deliberate beat rather than a flicker. See
+ * `openPhaseBadge`.
+ */
+const OPENING_BADGE_REPAINT_MS = 300;
+
 export class PomodoroTimer {
   private currentTimer: TimerStateType;
   private completionHandler: CompletionHandler;
@@ -237,6 +246,33 @@ export class PomodoroTimer {
     });
   }
 
+  /**
+   * Shows the phase's length on the badge, then hands over to the clock.
+   *
+   * Two steps on purpose. `updateState` has already painted a clock-derived
+   * value, but which one is a coin toss: `endTime` is computed a few statements
+   * earlier, so when the storage write settles inside the same millisecond the
+   * badge reads "25m", and otherwise "24m". Painting the configured duration
+   * makes the opening number certain, and the repaint below always lands on
+   * "24m" because 300ms have definitely passed. Start a 25-minute phase and the
+   * badge confirms 25, then settles to 24.
+   *
+   * The tick alarm was meant to be the thing that settled it, but a packed
+   * extension will not fire a `when` less than 30 seconds out -- so in the
+   * published build the opening number stuck for half a minute. Waiting on that
+   * alarm is what kept the bug alive. A plain timer is dependable here where it
+   * is not elsewhere: the worker has just handled the click that started the
+   * phase, so it is awake, and a fraction of a second is nowhere near the idle
+   * budget.
+   */
+  private openPhaseBadge(): void {
+    this.badgeManager.showOpeningPhase(this.currentTimer);
+
+    setTimeout(() => {
+      if (this.isRunning()) this.badgeManager.handleStateChange(this.currentTimer);
+    }, OPENING_BADGE_REPAINT_MS);
+  }
+
   public async start(timerType: TimerType): Promise<void> {
     await this.ready;
     await settingsManager.waitForInitialization();
@@ -262,6 +298,7 @@ export class PomodoroTimer {
 
     schedulePhase(endTime);
     this.schedulePrecisionCompletion();
+    this.openPhaseBadge();
     await this.syncTimerSound();
   }
 
@@ -352,6 +389,7 @@ export class PomodoroTimer {
 
     schedulePhase(endTime);
     this.schedulePrecisionCompletion();
+    this.openPhaseBadge();
     await this.syncTimerSound();
   }
 

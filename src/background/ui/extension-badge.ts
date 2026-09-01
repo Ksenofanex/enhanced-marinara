@@ -1,5 +1,5 @@
 import { TimerState, TimerType } from '../core/pomodoro-settings';
-import { remainingMinutesLabel } from '../core/timer-utils';
+import { calculateRemainingTime, remainingMinutesLabel } from '../core/timer-utils';
 
 /**
  * Badge colours.
@@ -26,6 +26,27 @@ export function updateBadge(timer: TimerState) {
   updateBadgeText(timer);
 }
 
+/**
+ * Paints a phase's opening minute -- the configured duration, before any of it
+ * has visibly elapsed.
+ *
+ * The one place the badge deliberately does *not* read the clock. Starting a
+ * 25-minute phase should show "25m" for a beat and then settle to "24m", so the
+ * badge confirms the length you started with. Derived from the clock that is a
+ * coin toss: `endTime - Date.now()` is still the whole duration only when the
+ * storage write ahead of it happened to land inside the same millisecond, so
+ * the opening number appeared perhaps half the time. Taking it from the stored
+ * count makes it certain; the timer repaints from the clock a fraction of a
+ * second later.
+ */
+export function paintOpeningBadge(timer: TimerState) {
+  if (!timer.timerType || timer.timerStatus !== 'running') return;
+  if (timer.remainingTime === null || timer.remainingTime === undefined) return;
+
+  updateBadgeColor(timer.timerType);
+  chrome.action.setBadgeText({ text: remainingMinutesLabel(timer.remainingTime) });
+}
+
 function updateBadgeColor(type: TimerType) {
   chrome.action.setBadgeBackgroundColor({ color: type === 'focus' ? BADGE_FOCUS : BADGE_BREAK });
   // Set explicitly rather than relying on Chrome's automatic contrast pick,
@@ -35,17 +56,34 @@ function updateBadgeColor(type: TimerType) {
 
 function updateBadgeText(timer: TimerState) {
   if (timer.timerStatus === 'paused') {
+    // The stored count is the only truth here, precisely because no time is
+    // passing: `endTime` still names a moment that will never arrive.
     chrome.action.setBadgeText({ text: '-' });
     return;
   }
 
-  // `remainingTime` of 0 is a real value, not "unknown". Testing it for
-  // truthiness left the previous minute count on the badge through the final
-  // second of a phase.
-  if (timer.timerStatus === 'running' && timer.remainingTime !== null && timer.remainingTime !== undefined) {
-    // Shared with the context menu so the two never disagree, and floored so
-    // the badge matches the minute digits in the popup's countdown.
-    chrome.action.setBadgeText({ text: remainingMinutesLabel(timer.remainingTime) });
+  if (timer.timerStatus !== 'running') return;
+
+  /*
+   * Read the clock, not `timer.remainingTime`.
+   *
+   * The stored count is a snapshot, and `start()` writes it as the whole
+   * configured duration *before* awaiting a storage write. By the time the
+   * badge painted, 25:00 was already 24:59 -- so the badge read "25m" while
+   * the popup read 24:59, and the next repaint a minute later computed fresh
+   * and produced "23m". The badge appeared to skip a number; what it actually
+   * did was spend 24's minute displaying a stale 25.
+   *
+   * The context menu has always derived from `endTime`
+   * (`context-menu-items.ts`). Both surfaces call `remainingMinutesLabel`, so
+   * it is sharing the *input* -- not the helper -- that keeps them agreeing.
+   */
+  const remaining = calculateRemainingTime(timer.endTime) ?? timer.remainingTime;
+
+  // 0 is a real value, not "unknown". Testing for truthiness left the previous
+  // minute count on the badge through the final second of a phase.
+  if (remaining !== null && remaining !== undefined) {
+    chrome.action.setBadgeText({ text: remainingMinutesLabel(remaining) });
   }
 }
 

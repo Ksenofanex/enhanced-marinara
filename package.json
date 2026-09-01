@@ -1,6 +1,6 @@
 {
   "name": "enhanced-marinara",
-  "version": "1.2",
+  "version": "1.2.1",
   "description": "Pomodoro® time management assistant, polished and enhanced.",
   "private": true,
   "scripts": {

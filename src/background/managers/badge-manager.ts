@@ -1,5 +1,5 @@
 import { TimerState } from '../core/pomodoro-settings';
-import { updateBadge, clearBadge } from '../ui/extension-badge';
+import { updateBadge, clearBadge, paintOpeningBadge } from '../ui/extension-badge';
 
 export class BadgeManager {
   public handleStateChange(newState: TimerState): void {
@@ -9,4 +9,9 @@ export class BadgeManager {
       updateBadge(newState);
     }
   }
-} 
+
+  /** The opening paint for a phase that has just begun. See `paintOpeningBadge`. */
+  public showOpeningPhase(newState: TimerState): void {
+    paintOpeningBadge(newState);
+  }
+}
