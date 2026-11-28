@@ -14,6 +14,7 @@ import 'tippy.js/dist/tippy.css';
 import EmptyState from './EmptyState';
 import { DistributionProps } from './interfaces';
 import { getDailyGroups } from '../background/core/pomodoro-history';
+import { weekColumn } from '../shared/date-utils';
 
 const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const colorCount = 4;
@@ -164,8 +165,7 @@ const Heatmap: React.FC<DistributionProps> = ({ pomodoroHistory, ramp }) => {
       if (active !== month) {
         const firstSunday = getFirstSundayOfMonth(cursor);
         if (firstSunday >= start && firstSunday < end) {
-          const weekIndex = Math.floor((firstSunday.getTime() - start.getTime()) / (7 * 24 * 60 * 60 * 1000));
-          months.push([weekIndex, new Date(cursor)]);
+          months.push([weekColumn(start, firstSunday), new Date(cursor)]);
         }
         active = month;
       }
@@ -224,11 +224,11 @@ const Heatmap: React.FC<DistributionProps> = ({ pomodoroHistory, ramp }) => {
       })
       .attr('width', cellSize)
       .attr('height', cellSize)
-      .attr('x', (d) => {
-        const diffDays = (d.getTime() - start.getTime()) / (1000 * 60 * 60 * 24);
-        // Days in the same calendar week share a column.
-        return Math.floor((diffDays - d.getDay()) / 7) * cellSize;
-      })
+      // Days in the same calendar week share a column. Counted in calendar
+      // days, not milliseconds: across a DST change a day is not 24 hours, and
+      // the old millisecond maths shifted every column between the spring and
+      // autumn changes one week left, leaving a blank column in November.
+      .attr('x', (d) => weekColumn(start, d) * cellSize)
       .attr('y', (d) => d.getDay() * cellSize)
       .attr('rx', cellRadius)
       .attr('ry', cellRadius)
