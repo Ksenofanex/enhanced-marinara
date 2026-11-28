@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:          # every PR, on every new push to it
+  push:
+    branches: [main]     # also re-check main after merges
+
+# If you push again to the same PR, cancel the older, now-pointless run
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read         # read-only: this workflow never publishes anything
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      - name: Check package.json and manifest.json versions agree
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          MAN=$(node -p "require('./public/manifest.json').version")
+          echo "package.json=$PKG manifest.json=$MAN"
+          [ "$PKG" = "$MAN" ] || { echo "::error::Version mismatch"; exit 1; }
+
+      - run: npm run build
