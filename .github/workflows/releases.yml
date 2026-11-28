@@ -34,10 +34,11 @@ jobs:
       - name: Build and package
         run: bash scripts/package.sh
 
-      - name: Create GitHub release
+      - name: Create GitHub release (draft)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" enhanced-marinara-v*.zip \
             --title "$GITHUB_REF_NAME" \
-            --generate-notes
+            --generate-notes \
+            --draft
