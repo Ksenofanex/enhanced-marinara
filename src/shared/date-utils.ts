@@ -14,6 +14,7 @@
  */
 
 const MS_PER_MINUTE = 60_000;
+const MS_PER_DAY = 24 * 60 * MS_PER_MINUTE;
 
 /** Converts a Date to epoch minutes, the on-disk unit for completion timestamps. */
 export function toEpochMinutes(date: Date): number {
@@ -103,4 +104,28 @@ export function formatTimezoneOffset(offsetInMinutes: number): string {
   const hours = String(Math.floor(absOffset / 60)).padStart(2, '0');
   const minutes = String(absOffset % 60).padStart(2, '0');
   return `${sign}${hours}:${minutes}`;
+}
+
+/**
+ * Whole calendar days from `from`'s local date to `to`'s, ignoring time of day.
+ *
+ * Never divide a millisecond difference by 24 hours for this. A local day
+ * lasts 23 or 25 hours across a DST change (23.5 or 24.5 in Lord Howe), so
+ * the quotient drifts off whole numbers and anything that floors it lands on
+ * the wrong day -- that is what left a blank column in the heatmap after the
+ * November 2026 clock change. Re-reading both local dates as UTC midnights
+ * compares them on a clock with no DST, where every day is the same length.
+ */
+export function calendarDaysBetween(from: Date, to: Date): number {
+  const fromUtc = Date.UTC(from.getFullYear(), from.getMonth(), from.getDate());
+  const toUtc = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate());
+  return Math.round((toUtc - fromUtc) / MS_PER_DAY);
+}
+
+/**
+ * Zero-based column of `day` in a week-per-column grid that opens on the week
+ * containing `start`. Weeks run Sunday to Saturday, matching `getDay()`.
+ */
+export function weekColumn(start: Date, day: Date): number {
+  return Math.floor((calendarDaysBetween(start, day) + start.getDay()) / 7);
 }
