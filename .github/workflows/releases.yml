@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-node@v5
         with:
-          node-version-file: .nvmrc   # same Node (24.14.0) you use locally
+          node-version-file: .nvmrc   # same Node you use locally
           cache: npm
 
       - run: npm ci
@@ -38,7 +38,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" enhanced-marinara-v*.zip \
+          gh release create "$GITHUB_REF_NAME" enhanced-marinara-*.zip \
             --title "$GITHUB_REF_NAME" \
             --generate-notes \
             --draft
