@@ -1,0 +1,43 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"          # runs only when you push a tag like v1.2.3
+
+permissions:
+  contents: write     # needed to create the release and upload the zip
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc   # same Node (24.14.0) you use locally
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
+      # Stop if the tag, package.json and manifest.json disagree on the version
+      - name: Check versions match
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG=$(node -p "require('./package.json').version")
+          MAN=$(node -p "require('./public/manifest.json').version")
+          echo "tag=$TAG package.json=$PKG manifest.json=$MAN"
+          [ "$TAG" = "$PKG" ] && [ "$TAG" = "$MAN" ] || { echo "::error::Version mismatch"; exit 1; }
+
+      - name: Build and package
+        run: bash scripts/package.sh
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" enhanced-marinara-v*.zip \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes
