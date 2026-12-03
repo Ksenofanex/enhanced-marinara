@@ -3,6 +3,10 @@
 # Chrome Web Store zip, commits "Release x.y.z", tags it vx.y.z, pushes both to main, then opens a
 # draft GitHub Release with the zip attached. Review the draft, publish it, and upload the zip to
 # the Chrome Web Store dashboard yourself.
+#
+# Two jobs, so code from npm packages never runs next to a token that can push:
+#   build    read-only: installs, tests and builds (all the dependency code runs here)
+#   publish  write: runs only our own script, git and gh, then pushes and releases
 name: Release
 
 on:
@@ -19,7 +23,7 @@ on:
         default: ""
 
 permissions:
-  contents: write     # push the release commit and tag, create the release
+  contents: read      # every job is read-only unless it says otherwise
 
 # Two releases at once would race for the same version number
 concurrency:
@@ -27,14 +31,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     if: github.ref == 'refs/heads/main'   # only ever release from main
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      version: ${{ steps.bump.outputs.version }}
     steps:
       - uses: actions/checkout@v5
         with:
-          fetch-depth: 0    # all tags, so an existing version can be spotted
+          fetch-depth: 0              # all tags, so an existing version can be spotted
+          persist-credentials: false  # don't leave even the read-only token where npm code can find it
 
       - uses: actions/setup-node@v5
         with:
@@ -46,6 +53,7 @@ jobs:
 
       # Inputs reach the script through env, never pasted into it, and bump-version.js
       # refuses anything that isn't patch/minor/major or numbers and dots.
+      # The bump stays in this job's copy; publish repeats it before committing.
       - name: Raise the version
         id: bump
         env:
@@ -63,12 +71,40 @@ jobs:
       - name: Build and package
         run: bash scripts/package.sh
 
-      # Pushed only after the build worked, and atomically: main and the tag land together or not at all.
-      # This push doesn't start CI (GitHub's rule for pushes made with the workflow's own token);
-      # the tests already ran above.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: store-zip
+          path: enhanced-marinara-*.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: build          # runs only if build passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write     # the only job that can push and create the release
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # Node only, no npm ci: bump-version.js uses Node's built-in modules and nothing else.
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+
+      - name: Raise the version
+        run: node scripts/bump-version.js "$VERSION"
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: store-zip
+
+      # Atomic: main and the tag land together or not at all. This push doesn't start CI
+      # (GitHub's rule for pushes made with the workflow's own token); build already ran the tests.
       - name: Commit, tag and push
         env:
-          VERSION: ${{ steps.bump.outputs.version }}
           GIT_AUTHOR_NAME: ${{ github.actor }}
           GIT_AUTHOR_EMAIL: ${{ github.actor_id }}+${{ github.actor }}@users.noreply.github.com
           GIT_COMMITTER_NAME: ${{ github.actor }}
@@ -82,7 +118,6 @@ jobs:
       - name: Create GitHub release (draft)
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.bump.outputs.version }}
         run: |
           gh release create "v$VERSION" enhanced-marinara-*.zip \
             --verify-tag \
