@@ -15,7 +15,7 @@ on:
       bump:
         description: "Which part of the version to raise"
         type: choice
-        options: [patch, minor, major]
+        options: [major, minor, patch]
         default: patch
       version:
         description: "Exact version instead, e.g. 1.3.0 (leave empty to use the choice above)"
